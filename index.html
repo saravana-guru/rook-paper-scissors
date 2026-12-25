@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="RPS NEON ARENA — A futuristic, fast-paced Rock Paper Scissors arena with AI and Two Player modes, sound effects, statistics, and local persistence." />
+  <title>RPS NEON ARENA</title>
+  <link rel="stylesheet" href="style.css?v=3" />
+</head>
+<body>
+  <!-- Background visual layers -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-blue" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-purple" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-pink" aria-hidden="true"></div>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Global Top Controls -->
+  <header class="top-bar">
+    <button type="button" class="brand-chip" id="btn-home" aria-label="Go to Welcome Screen">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-text">RPS <span class="accent-pink">NEON</span> ARENA</span>
+    </button>
+
+    <div class="top-actions">
+      <button type="button" class="icon-btn" id="btn-nav-leaderboard" title="Global Leaderboard" aria-label="Open Global Leaderboard">
+        <span class="btn-glyph" aria-hidden="true">🏆</span>
+        <span class="btn-label">Leaderboard</span>
+      </button>
+      <button type="button" class="icon-btn" id="btn-how-to-play" title="How to Play" aria-label="Open How to Play">
+        <span class="btn-glyph" aria-hidden="true">?</span>
+        <span class="btn-label">Rules</span>
+      </button>
+      <button type="button" class="icon-btn" id="btn-theme" title="Toggle Dark/Light Theme" aria-label="Toggle Dark or Light theme">
+        <span class="btn-glyph" id="theme-icon" aria-hidden="true">🌙</span>
+        <span class="btn-label" id="theme-label">Dark</span>
+      </button>
+      <button type="button" class="icon-btn" id="btn-sound" title="Mute/Unmute Sound" aria-label="Mute or unmute sound effects" aria-pressed="false">
+        <span class="btn-glyph" id="sound-icon" aria-hidden="true">🔊</span>
+        <span class="btn-label" id="sound-label">SFX On</span>
+      </button>
+      <button type="button" class="icon-btn auth-nav-btn" id="btn-nav-auth" title="Account / Sign In" aria-label="Open Sign In or Account Dashboard">
+        <span class="btn-glyph" id="nav-auth-icon" aria-hidden="true">🔐</span>
+        <span class="btn-label" id="nav-auth-label">Sign In</span>
+      </button>
+      <button type="button" class="icon-btn logout-nav-btn" id="btn-nav-logout" title="Log Out" aria-label="Log Out" hidden>
+        <span class="btn-glyph" aria-hidden="true">🚪</span>
+        <span class="btn-label">Logout</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- ==================== WELCOME SCREEN ==================== -->
+    <section id="welcome-screen" class="screen screen-active" aria-labelledby="welcome-title">
+      <div class="welcome-card glass-panel">
+        <!-- Custom neon 3-way clash SVG emblem -->
+        <div class="hero-emblem" aria-hidden="true">
+          <svg viewBox="0 0 260 220" class="emblem-svg" role="img">
+            <defs>
+              <linearGradient id="neonTri" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#00e5ff" />
+                <stop offset="50%" stop-color="#a855f7" />
+                <stop offset="100%" stop-color="#ff2e93" />
+              </linearGradient>
+              <filter id="glowFilter" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="4" result="coloredBlur" />
+                <feMerge>
+                  <feMergeNode in="coloredBlur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+            <!-- Starburst ring inspired by classic RPS clash -->
+            <polygon class="emblem-burst" points="130,8 158,46 206,36 196,86 244,114 202,142 216,192 164,180 130,214 96,180 44,192 58,142 16,114 64,86 54,36 102,46" fill="none" stroke="url(#neonTri)" stroke-width="2.5" filter="url(#glowFilter)" />
+            <!-- Connecting triangle -->
+            <polygon points="130,42 204,162 56,162" fill="rgba(168,85,247,0.08)" stroke="rgba(0,229,255,0.45)" stroke-width="1.5" stroke-dasharray="6 5" />
+            <!-- Nodes -->
+            <circle cx="130" cy="42" r="28" fill="rgba(8,12,26,0.9)" stroke="#00e5ff" stroke-width="2.5" filter="url(#glowFilter)" />
+            <circle cx="56" cy="162" r="28" fill="rgba(8,12,26,0.9)" stroke="#a855f7" stroke-width="2.5" filter="url(#glowFilter)" />
+            <circle cx="204" cy="162" r="28" fill="rgba(8,12,26,0.9)" stroke="#ff2e93" stroke-width="2.5" filter="url(#glowFilter)" />
+            <text x="130" y="51" text-anchor="middle" font-size="26">🪨</text>
+            <text x="56" y="171" text-anchor="middle" font-size="26">📄</text>
+            <text x="204" y="171" text-anchor="middle" font-size="26">✂️</text>
+          </svg>
+        </div>
+
+        <p class="eyebrow">NEXT-GEN ARCADE BATTLE</p>
+        <h1 id="welcome-title" class="hero-title">
+          <span class="neon-blue">RPS</span>
+          <span class="neon-purple">NEON</span>
+          <span class="neon-pink">ARENA</span>
+        </h1>
+        <p class="hero-subtitle">
+          Challenge a fair zero-cheat AI or battle a friend face-to-face on the same device.
+          Every match counts. Every streak shines.
+        </p>
+
+        <!-- Quick Mode Selector on Welcome -->
+        <div class="welcome-options">
+          <div class="option-group">
+            <span class="option-label">Game Mode</span>
+            <div class="segmented-control" role="group" aria-label="Select game mode">
+              <button type="button" class="seg-btn active" data-mode="pvc" id="welcome-mode-pvc">
+                🤖 Vs Computer
+              </button>
+              <button type="button" class="seg-btn" data-mode="pvp" id="welcome-mode-pvp">
+                👥 Two Player
+              </button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">Series Format</span>
+            <div class="segmented-control" role="group" aria-label="Select series length">
+              <button type="button" class="seg-btn" data-bestof="3">Best of 3</button>
+              <button type="button" class="seg-btn active" data-bestof="5">Best of 5</button>
+              <button type="button" class="seg-btn" data-bestof="10">Best of 10</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="welcome-cta">
+          <button type="button" class="btn-primary glow-pulse" id="btn-start-game">
+            <span>START GAME</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btn-welcome-login">
+            🔐 Login / Account
+          </button>
+          <button type="button" class="btn-secondary" id="btn-welcome-rules">
+            How to Play
+          </button>
+        </div>
+
+        <div class="welcome-stats-strip" aria-label="Saved career summary">
+          <div class="strip-item">
+            <span class="strip-value" id="welcome-total-wins">0</span>
+            <span class="strip-label">Wins</span>
+          </div>
+          <div class="strip-divider" aria-hidden="true"></div>
+          <div class="strip-item">
+            <span class="strip-value" id="welcome-win-rate">0%</span>
+            <span class="strip-label">Win Rate</span>
+          </div>
+          <div class="strip-divider" aria-hidden="true"></div>
+          <div class="strip-item">
+            <span class="strip-value" id="welcome-best-streak">0</span>
+            <span class="strip-label">Best Streak</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME ARENA SCREEN ==================== -->
+    <section id="game-screen" class="screen" aria-label="Game Arena">
+      <!-- Controls & Mode Bar -->
+      <div class="control-bar glass-panel">
+        <div class="control-cluster">
+          <span class="control-label">Mode</span>
+          <div class="segmented-control compact" role="group" aria-label="Game mode">
+            <button type="button" class="seg-btn active" data-mode="pvc" id="arena-mode-pvc">🤖 Vs AI</button>
+            <button type="button" class="seg-btn" data-mode="pvp" id="arena-mode-pvp">👥 2 Players</button>
+          </div>
+        </div>
+
+        <div class="control-cluster">
+          <span class="control-label">Series</span>
+          <div class="segmented-control compact" role="group" aria-label="Best of format">
+            <button type="button" class="seg-btn" data-bestof="3">Bo3</button>
+            <button type="button" class="seg-btn active" data-bestof="5">Bo5</button>
+            <button type="button" class="seg-btn" data-bestof="10">Bo10</button>
+          </div>
+          <span class="target-badge" id="series-target-badge">First to 3</span>
+        </div>
+
+        <div class="control-cluster control-actions">
+          <button type="button" class="btn-outline" id="btn-reset-score">
+            ↺ Reset Score
+          </button>
+        </div>
+      </div>
+
+      <!-- Scoreboard -->
+      <section class="scoreboard" aria-label="Scoreboard">
+        <div class="score-card glass-panel score-p1">
+          <span class="score-label" id="label-p1">Player</span>
+          <span class="score-value" id="score-p1">0</span>
+          <div class="series-pips" id="pips-p1" aria-label="Player series wins"></div>
+        </div>
+
+        <div class="score-card glass-panel score-draw">
+          <span class="score-label">Draws</span>
+          <span class="score-value" id="score-draws">0</span>
+        </div>
+
+        <div class="score-card glass-panel score-p2">
+          <span class="score-label" id="label-p2">Computer</span>
+          <span class="score-value" id="score-p2">0</span>
+          <div class="series-pips" id="pips-p2" aria-label="Opponent series wins"></div>
+        </div>
+
+        <div class="score-card glass-panel score-matches">
+          <span class="score-label">Matches</span>
+          <span class="score-value" id="score-total">0</span>
+        </div>
+
+        <div class="score-card glass-panel score-streak">
+          <span class="score-label">Win Streak</span>
+          <span class="score-value streak-val">
+            <span id="score-streak">0</span>
+            <span class="streak-fire" id="streak-fire" aria-hidden="true">🔥</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- Main Battle Layout: Arena + Statistics -->
+      <div class="arena-grid">
+        <!-- Battle Arena -->
+        <div class="arena-panel glass-panel">
+          <div class="arena-header">
+            <span class="round-pill" id="round-indicator">ROUND 1</span>
+            <span class="turn-pill" id="turn-indicator">Pick your move</span>
+          </div>
+
+          <!-- Fighter Showcase -->
+          <div class="battlefield" id="battlefield">
+            <!-- Center Energy Clash & Move Duel Layer -->
+            <div class="clash-stage" id="clash-stage" aria-hidden="true">
+              <div class="duel-backdrop"></div>
+              <div class="energy-beam energy-beam-left"></div>
+              <div class="energy-beam energy-beam-right"></div>
+              <div class="clash-ring clash-ring-outer"></div>
+              <div class="clash-ring clash-ring-inner"></div>
+              <div class="clash-shockwave" id="clash-shockwave"></div>
+              <div class="clash-shockwave shockwave-2"></div>
+              <div class="clash-flash" id="clash-flash"></div>
+              <div class="slash-streak" id="slash-streak"></div>
+              <div class="wrap-vortex" id="wrap-vortex"></div>
+
+              <!-- Animated Move Duel (Actual choices battling in the middle) -->
+              <div class="duel-arena" id="duel-arena">
+                <div class="duel-fighter duel-left" id="duel-left">
+                  <span class="duel-icon" id="duel-icon-left">🪨</span>
+                </div>
+                <div class="duel-fighter duel-right" id="duel-right">
+                  <span class="duel-icon" id="duel-icon-right">✂️</span>
+                </div>
+              </div>
+
+              <div class="clash-sparks" id="clash-sparks">
+                <span class="spark s1"></span>
+                <span class="spark s2"></span>
+                <span class="spark s3"></span>
+                <span class="spark s4"></span>
+                <span class="spark s5"></span>
+                <span class="spark s6"></span>
+                <span class="spark s7"></span>
+                <span class="spark s8"></span>
+              </div>
+              <div class="clash-burst-text" id="clash-burst-text">CLASH!</div>
+            </div>
+
+            <div class="fighter fighter-left" id="fighter-p1">
+              <div class="fighter-badge" id="fighter-label-p1">PLAYER</div>
+              <div class="move-orb" id="orb-p1" aria-live="polite">
+                <span class="orb-icon" id="icon-p1">❓</span>
+              </div>
+              <div class="fighter-choice-text" id="choice-text-p1">Waiting...</div>
+            </div>
+
+            <div class="vs-center">
+              <div class="vs-badge" id="vs-badge">VS</div>
+              <!-- Countdown Overlay inside center -->
+              <div class="countdown-overlay" id="countdown-overlay" aria-live="assertive" hidden>
+                <span class="countdown-text" id="countdown-text">3</span>
+              </div>
+            </div>
+
+            <div class="fighter fighter-right" id="fighter-p2">
+              <div class="fighter-badge" id="fighter-label-p2">COMPUTER</div>
+              <div class="move-orb" id="orb-p2" aria-live="polite">
+                <span class="orb-icon" id="icon-p2">🤖</span>
+              </div>
+              <div class="fighter-choice-text" id="choice-text-p2">Ready</div>
+            </div>
+          </div>
+
+          <!-- Round Result Banner -->
+          <div class="result-banner" id="result-banner" aria-live="polite">
+            <div class="result-headline" id="result-headline">CHOOSE YOUR WEAPON</div>
+            <div class="result-detail" id="result-detail">Select Rock, Paper, or Scissors to launch the countdown.</div>
+          </div>
+
+          <!-- Move Selector Buttons -->
+          <div class="choice-dock" role="group" aria-label="Choose Rock, Paper, or Scissors">
+            <button type="button" class="choice-btn choice-rock" data-move="rock" id="btn-rock" aria-label="Choose Rock">
+              <span class="choice-glow" aria-hidden="true"></span>
+              <span class="choice-icon" aria-hidden="true">🪨</span>
+              <span class="choice-name">Rock</span>
+              <span class="choice-hint">Beats Scissors</span>
+              <kbd class="key-hint">R</kbd>
+            </button>
+
+            <button type="button" class="choice-btn choice-paper" data-move="paper" id="btn-paper" aria-label="Choose Paper">
+              <span class="choice-glow" aria-hidden="true"></span>
+              <span class="choice-icon" aria-hidden="true">📄</span>
+              <span class="choice-name">Paper</span>
+              <span class="choice-hint">Beats Rock</span>
+              <kbd class="key-hint">P</kbd>
+            </button>
+
+            <button type="button" class="choice-btn choice-scissors" data-move="scissors" id="btn-scissors" aria-label="Choose Scissors">
+              <span class="choice-glow" aria-hidden="true"></span>
+              <span class="choice-icon" aria-hidden="true">✂️</span>
+              <span class="choice-name">Scissors</span>
+              <span class="choice-hint">Beats Paper</span>
+              <kbd class="key-hint">S</kbd>
+            </button>
+          </div>
+          <p class="pvp-note" id="pvp-note" hidden>
+            🔒 Player 1's choice stays hidden until Player 2 locks in their move.
+          </p>
+        </div>
+
+        <!-- Statistics & Match History Sidebar -->
+        <aside class="stats-panel glass-panel" aria-label="Statistics and Match History">
+          <div class="stats-header">
+            <h2 class="section-title">Statistics</h2>
+            <button type="button" class="btn-text-danger" id="btn-clear-stats" title="Clear saved statistics and history">
+              Clear All
+            </button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-box stat-win">
+              <span class="stat-num" id="stat-wins">0</span>
+              <span class="stat-lbl">Total Wins</span>
+            </div>
+            <div class="stat-box stat-loss">
+              <span class="stat-num" id="stat-losses">0</span>
+              <span class="stat-lbl">Total Losses</span>
+            </div>
+            <div class="stat-box stat-draw">
+              <span class="stat-num" id="stat-draws">0</span>
+              <span class="stat-lbl">Draws</span>
+            </div>
+            <div class="stat-box stat-rate">
+              <span class="stat-num" id="stat-win-pct">0%</span>
+              <span class="stat-lbl">Win %</span>
+            </div>
+          </div>
+
+          <!-- Win Percentage Progress Bar -->
+          <div class="winrate-bar-wrap" aria-hidden="true">
+            <div class="winrate-bar">
+              <div class="winrate-fill" id="winrate-fill" style="width: 0%"></div>
+            </div>
+            <div class="winrate-meta">
+              <span>Best Streak: <strong id="stat-best-streak">0</strong></span>
+              <span>AI Fair RNG</span>
+            </div>
+          </div>
+
+          <div class="history-header">
+            <h3 class="history-title">Recent Matches <span class="history-cap">(Last 12)</span></h3>
+            <span class="history-count" id="history-count">0</span>
+          </div>
+
+          <ul class="history-list" id="history-list" aria-live="polite">
+            <li class="history-empty" id="history-empty">No matches played yet. Step into the arena!</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== AUTH SCREEN (LOGIN / REGISTER / FORGOT) ==================== -->
+    <section id="auth-screen" class="screen" aria-label="Account Authentication">
+      <div class="auth-card glass-panel">
+        <div class="auth-header">
+          <p class="eyebrow">PLAYER ACCESS PORTAL</p>
+          <h2 class="auth-title" id="auth-heading">Welcome Back, Fighter</h2>
+          <p class="auth-subtitle" id="auth-subheading">Sign in to sync your scores, achievements, and leaderboard rank.</p>
+        </div>
+
+        <!-- Shown honestly only if backend .env lacks Supabase credentials -->
+        <div class="setup-banner" id="supabase-setup-banner" hidden>
+          <strong>⚙️ Supabase Setup Needed:</strong> Copy <code>.env.example</code> to <code>.env</code>, add your Supabase project keys, and run <code>supabase/schema.sql</code> to enable live accounts. You can still play right now as a guest!
+        </div>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab active" role="tab" id="tab-login" aria-selected="true">Login</button>
+          <button type="button" class="auth-tab" role="tab" id="tab-register" aria-selected="false">Create Account</button>
+        </div>
+
+        <div class="form-alert" id="auth-alert" role="alert" hidden></div>
+
+        <!-- LOGIN FORM -->
+        <form id="form-login" class="auth-form" novalidate>
+          <div class="field-group">
+            <label for="login-identifier">Username or Email</label>
+            <input type="text" id="login-identifier" name="identifier" autocomplete="username" placeholder="e.g. NeonStriker or you@email.com" required />
+          </div>
+
+          <div class="field-group">
+            <label for="login-password">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Enter your password" required />
+              <button type="button" class="pw-toggle" data-target="login-password" aria-label="Show or hide password">👁</button>
+            </div>
+          </div>
+
+          <div class="form-row-split">
+            <label class="checkbox-label">
+              <input type="checkbox" id="login-remember" checked />
+              <span>Remember me</span>
+            </label>
+            <button type="button" class="link-btn" id="btn-show-forgot">Forgot password?</button>
+          </div>
+
+          <button type="submit" class="btn-primary auth-submit" id="btn-login-submit">
+            <span>LOGIN</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <p class="auth-switch">
+            New to the Arena?
+            <button type="button" class="link-btn" id="btn-go-register">Create New Account</button>
+          </p>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="form-register" class="auth-form" hidden novalidate>
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label for="reg-fullname">Full Name</label>
+              <input type="text" id="reg-fullname" name="fullName" autocomplete="name" placeholder="Alex Rivera" maxlength="60" required />
+            </div>
+            <div class="field-group">
+              <label for="reg-username">Unique Username</label>
+              <input type="text" id="reg-username" name="username" autocomplete="username" placeholder="CyberAce_99" maxlength="24" required />
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="reg-email">Email Address</label>
+            <input type="email" id="reg-email" name="email" autocomplete="email" placeholder="player@example.com" required />
+          </div>
+
+          <div class="field-group">
+            <label for="reg-password">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="reg-password" name="password" autocomplete="new-password" placeholder="Strong password (8+ chars)" required />
+              <button type="button" class="pw-toggle" data-target="reg-password" aria-label="Show or hide password">👁</button>
+            </div>
+            <div class="pw-strength" aria-hidden="true">
+              <div class="pw-strength-bar" id="reg-pw-bar"></div>
+            </div>
+            <p class="pw-rules" id="reg-pw-hint">Use 8+ chars with uppercase, lowercase, number, and symbol.</p>
+          </div>
+
+          <div class="field-group">
+            <label for="reg-confirm">Confirm Password</label>
+            <div class="password-wrap">
+              <input type="password" id="reg-confirm" name="confirmPassword" autocomplete="new-password" placeholder="Re-enter your password" required />
+              <button type="button" class="pw-toggle" data-target="reg-confirm" aria-label="Show or hide confirm password">👁</button>
+            </div>
+          </div>
+
+          <label class="checkbox-label terms-check">
+            <input type="checkbox" id="reg-terms" required />
+            <span>I agree to the <button type="button" class="link-btn" id="btn-open-terms">Terms &amp; Conditions</button>.</span>
+          </label>
+
+          <button type="submit" class="btn-primary auth-submit" id="btn-register-submit">
+            <span>CREATE ACCOUNT</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+
+          <p class="auth-switch">
+            Already have an account?
+            <button type="button" class="link-btn" id="btn-go-login">Back to Login</button>
+          </p>
+        </form>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <form id="form-forgot" class="auth-form" hidden novalidate>
+          <p class="forgot-info">Enter your account email and we'll send you a secure password reset link via Supabase Auth.</p>
+          <div class="field-group">
+            <label for="forgot-email">Email Address</label>
+            <input type="email" id="forgot-email" name="email" autocomplete="email" placeholder="player@example.com" required />
+          </div>
+          <button type="submit" class="btn-primary auth-submit" id="btn-forgot-submit">
+            <span>SEND RESET LINK</span>
+          </button>
+          <p class="auth-switch">
+            <button type="button" class="link-btn" id="btn-forgot-back">← Back to Login</button>
+          </p>
+        </form>
+
+        <div class="guest-divider"><span>OR</span></div>
+        <button type="button" class="btn-secondary guest-btn" id="btn-continue-guest">
+          🎮 Continue as Guest (Local Play)
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== USER DASHBOARD SCREEN ==================== -->
+    <section id="dashboard-screen" class="screen" aria-label="Player Dashboard">
+      <div class="dash-hero glass-panel">
+        <div class="dash-profile-left">
+          <button type="button" class="dash-avatar-btn" id="dash-avatar-display" title="Change Avatar" aria-label="Open Account Settings to change avatar">🎮</button>
+          <div class="dash-identity">
+            <p class="eyebrow">PLAYER COMMAND CENTER</p>
+            <h2 class="dash-welcome" id="dash-welcome">Welcome back, Player!</h2>
+            <p class="dash-sub" id="dash-meta">Display Name &bull; Member since 2026</p>
+          </div>
+        </div>
+        <div class="dash-actions">
+          <button type="button" class="btn-primary" id="btn-dash-play">🎮 Play Arena</button>
+          <button type="button" class="btn-secondary" id="btn-dash-account">⚙️ Account</button>
+          <button type="button" class="btn-secondary" id="btn-dash-leaderboard">🏆 Leaderboard</button>
+          <button type="button" class="btn-outline" id="btn-dash-logout">🚪 Logout</button>
+        </div>
+      </div>
+
+      <!-- Quick Avatar Picker Bar -->
+      <div class="glass-panel dash-avatar-strip">
+        <span class="control-label">Quick Avatar</span>
+        <div class="avatar-picker" id="dash-avatar-picker" role="group" aria-label="Choose your avatar"></div>
+      </div>
+
+      <!-- Dashboard KPI Cards -->
+      <div class="dash-stats-grid">
+        <div class="score-card glass-panel score-matches">
+          <span class="score-label">Total Matches</span>
+          <span class="score-value" id="dash-total">0</span>
+        </div>
+        <div class="score-card glass-panel score-p1">
+          <span class="score-label">Total Wins</span>
+          <span class="score-value" id="dash-wins">0</span>
+        </div>
+        <div class="score-card glass-panel score-p2">
+          <span class="score-label">Total Losses</span>
+          <span class="score-value" id="dash-losses">0</span>
+        </div>
+        <div class="score-card glass-panel score-draw">
+          <span class="score-label">Draws</span>
+          <span class="score-value" id="dash-draws">0</span>
+        </div>
+        <div class="score-card glass-panel score-streak">
+          <span class="score-label">Win %</span>
+          <span class="score-value" id="dash-win-pct">0%</span>
+        </div>
+        <div class="score-card glass-panel score-streak">
+          <span class="score-label">Win Streak</span>
+          <span class="score-value" id="dash-streak">0</span>
+        </div>
+      </div>
+
+      <!-- Achievements Section -->
+      <div class="glass-panel achievements-panel">
+        <div class="stats-header">
+          <h3 class="section-title">Achievements</h3>
+          <span class="target-badge" id="dash-ach-count">0 / 10 Unlocked</span>
+        </div>
+        <div class="achievements-grid" id="dash-achievements-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ACCOUNT MANAGEMENT SCREEN ==================== -->
+    <section id="account-screen" class="screen" aria-label="Account Management">
+      <div class="account-header-bar">
+        <button type="button" class="btn-outline" id="btn-account-back">← Back to Dashboard</button>
+        <h2 class="section-title">Account Management</h2>
+      </div>
+
+      <div class="form-alert" id="account-alert" role="alert" hidden></div>
+
+      <div class="account-grid">
+        <!-- Edit Profile -->
+        <div class="glass-panel account-card">
+          <h3 class="card-title">Profile Details</h3>
+          <form id="form-profile" class="auth-form" novalidate>
+            <div class="field-group">
+              <label for="acc-email">Email Address (Private)</label>
+              <input type="email" id="acc-email" disabled />
+            </div>
+            <div class="field-group">
+              <label for="acc-fullname">Display Name (Full Name)</label>
+              <input type="text" id="acc-fullname" maxlength="60" required />
+            </div>
+            <div class="field-group">
+              <label for="acc-username">Username (Unique)</label>
+              <input type="text" id="acc-username" maxlength="24" required />
+            </div>
+            <div class="field-group">
+              <label>Profile Avatar</label>
+              <div class="avatar-picker" id="acc-avatar-picker" role="group" aria-label="Choose profile avatar"></div>
+            </div>
+            <button type="submit" class="btn-primary auth-submit" id="btn-save-profile">Save Profile Changes</button>
+          </form>
+        </div>
+
+        <!-- Change Password & Danger Zone -->
+        <div class="account-col">
+          <div class="glass-panel account-card">
+            <h3 class="card-title">Change Password</h3>
+            <form id="form-password" class="auth-form" novalidate>
+              <div class="field-group">
+                <label for="pw-current">Current Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="pw-current" autocomplete="current-password" required />
+                  <button type="button" class="pw-toggle" data-target="pw-current" aria-label="Show or hide current password">👁</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="pw-new">New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="pw-new" autocomplete="new-password" required />
+                  <button type="button" class="pw-toggle" data-target="pw-new" aria-label="Show or hide new password">👁</button>
+                </div>
+                <div class="pw-strength" aria-hidden="true">
+                  <div class="pw-strength-bar" id="acc-pw-bar"></div>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="pw-confirm">Confirm New Password</label>
+                <div class="password-wrap">
+                  <input type="password" id="pw-confirm" autocomplete="new-password" required />
+                  <button type="button" class="pw-toggle" data-target="pw-confirm" aria-label="Show or hide confirm password">👁</button>
+                </div>
+              </div>
+              <button type="submit" class="btn-secondary auth-submit" id="btn-save-password">Update Password</button>
+            </form>
+          </div>
+
+          <div class="glass-panel account-card danger-zone">
+            <h3 class="card-title danger-title">Danger Zone</h3>
+            <p class="danger-desc">Permanently delete your account, scores, achievements, and match history. This action cannot be undone.</p>
+            <button type="button" class="btn-danger" id="btn-open-delete-modal">Delete My Account</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GLOBAL LEADERBOARD SCREEN ==================== -->
+    <section id="leaderboard-screen" class="screen" aria-label="Global Leaderboard">
+      <div class="glass-panel leaderboard-panel">
+        <div class="leaderboard-header">
+          <div>
+            <p class="eyebrow">GLOBAL RANKINGS</p>
+            <h2 class="section-title lb-title">Arena Leaderboard</h2>
+          </div>
+          <div class="lb-actions">
+            <button type="button" class="btn-outline" id="btn-refresh-lb">↻ Refresh</button>
+            <button type="button" class="btn-primary" id="btn-lb-play">Play Now</button>
+          </div>
+        </div>
+
+        <div class="lb-status" id="lb-status" hidden></div>
+
+        <div class="lb-table-wrap">
+          <table class="lb-table" aria-label="Global Player Rankings">
+            <thead>
+              <tr>
+                <th>Rank</th>
+                <th>Player</th>
+                <th>Total Wins</th>
+                <th>Win %</th>
+                <th>Matches</th>
+                <th>Best Streak</th>
+              </tr>
+            </thead>
+            <tbody id="lb-tbody">
+              <tr>
+                <td colspan="6" class="lb-empty">Loading rankings...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME OVER SCREEN ==================== -->
+    <section id="gameover-screen" class="screen" aria-labelledby="gameover-title">
+      <div class="gameover-card glass-panel">
+        <div class="trophy-wrap" id="gameover-trophy" aria-hidden="true">🏆</div>
+        <p class="eyebrow" id="gameover-subtitle">SERIES COMPLETE</p>
+        <h2 id="gameover-title" class="gameover-title">VICTORY!</h2>
+        <p class="gameover-summary" id="gameover-summary">You conquered the Best of 5 series!</p>
+
+        <div class="final-score-board">
+          <div class="final-side" id="final-side-p1">
+            <span class="final-name" id="final-label-p1">Player</span>
+            <span class="final-num" id="final-score-p1">3</span>
+          </div>
+          <span class="final-sep">:</span>
+          <div class="final-side" id="final-side-p2">
+            <span class="final-name" id="final-label-p2">Computer</span>
+            <span class="final-num" id="final-score-p2">1</span>
+          </div>
+        </div>
+
+        <div class="gameover-meta">
+          <span>Series Draws: <strong id="final-draws">0</strong></span>
+          <span>Format: <strong id="final-format">Best of 5</strong></span>
+          <span>Win Streak: <strong id="final-streak">0</strong></span>
+        </div>
+
+        <div class="gameover-actions">
+          <button type="button" class="btn-primary glow-pulse" id="btn-play-again">
+            <span>PLAY AGAIN</span>
+            <span class="btn-arrow" aria-hidden="true">↻</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btn-back-menu">
+            Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== HOW TO PLAY MODAL ==================== -->
+  <div class="modal-backdrop" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title" hidden>
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 id="rules-title" class="modal-title">How to Play</h2>
+        <button type="button" class="icon-btn close-btn" id="btn-close-rules" aria-label="Close How to Play">✕</button>
+      </div>
+
+      <div class="rules-grid">
+        <div class="rule-card">
+          <div class="rule-icons">🪨 <span class="rule-verb">beats</span> ✂️</div>
+          <p><strong>Rock</strong> crushes Scissors.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-icons">✂️ <span class="rule-verb">beats</span> 📄</div>
+          <p><strong>Scissors</strong> cuts Paper.</p>
+        </div>
+        <div class="rule-card">
+          <div class="rule-icons">📄 <span class="rule-verb">beats</span> 🪨</div>
+          <p><strong>Paper</strong> wraps Rock.</p>
+        </div>
+      </div>
+
+      <div class="rules-info">
+        <div class="info-block">
+          <h3>Game Modes</h3>
+          <ul>
+            <li><strong>Vs Computer:</strong> Fair, unbiased random AI that picks independently without seeing your choice.</li>
+            <li><strong>Two Player:</strong> Take turns on one device. Player 1's pick stays hidden until Player 2 locks in.</li>
+          </ul>
+        </div>
+        <div class="info-block">
+          <h3>Series &amp; Controls</h3>
+          <ul>
+            <li><strong>Best of 3:</strong> First to 2 wins. &bull; <strong>Best of 5:</strong> First to 3 wins. &bull; <strong>Best of 10:</strong> First to 6 wins.</li>
+            <li><strong>Draws:</strong> Matching moves count as a draw and do not advance the series target.</li>
+            <li><strong>Keyboard:</strong> Press <kbd>R</kbd> (Rock), <kbd>P</kbd> (Paper), or <kbd>S</kbd> (Scissors). <kbd>Esc</kbd> closes this dialog.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-rules-got-it">Got It — Let's Battle!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TERMS MODAL ==================== -->
+  <div class="modal-backdrop" id="terms-modal" role="dialog" aria-modal="true" aria-labelledby="terms-title" hidden>
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 id="terms-title" class="modal-title">Terms &amp; Conditions</h2>
+        <button type="button" class="icon-btn close-btn" id="btn-close-terms" aria-label="Close Terms">✕</button>
+      </div>
+      <div class="info-block">
+        <ul>
+          <li>Your password is never stored in plain text; authentication is handled securely via Supabase Auth.</li>
+          <li>Only your chosen username, avatar, and non-private match statistics appear on the public Leaderboard. Your email remains private.</li>
+          <li>Play fairly and choose respectful usernames. Accounts violating fair play may be removed.</li>
+          <li>You may permanently delete your account and all saved match data at any time from Account Management.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-terms-ok">Understood</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE ACCOUNT CONFIRMATION MODAL ==================== -->
+  <div class="modal-backdrop" id="delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title" hidden>
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2 id="delete-title" class="modal-title danger-title">Confirm Account Deletion</h2>
+        <button type="button" class="icon-btn close-btn" id="btn-close-delete" aria-label="Close Delete Confirmation">✕</button>
+      </div>
+      <p class="danger-desc">This will permanently remove your profile, scores, match history, and achievements. Type <strong>DELETE</strong> and enter your current password to confirm.</p>
+      <div class="form-alert" id="delete-alert" role="alert" hidden></div>
+      <form id="form-delete-account" class="auth-form" novalidate>
+        <div class="field-group">
+          <label for="del-confirm-text">Type DELETE to confirm</label>
+          <input type="text" id="del-confirm-text" placeholder="DELETE" autocomplete="off" required />
+        </div>
+        <div class="field-group">
+          <label for="del-password">Current Password</label>
+          <input type="password" id="del-password" autocomplete="current-password" placeholder="Verify your password" required />
+        </div>
+        <div class="delete-actions">
+          <button type="button" class="btn-secondary" id="btn-cancel-delete">Cancel</button>
+          <button type="submit" class="btn-danger" id="btn-confirm-delete">Permanently Delete</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="site-footer">
+    <span>RPS NEON ARENA &bull; Supabase Auth &amp; Cloud Sync Ready &bull; Fair Random AI</span>
+  </footer>
+
+  <script src="script.js?v=3"></script>
+  <script src="auth-client.js?v=3"></script>
+</body>
+</html>
